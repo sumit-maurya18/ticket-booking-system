@@ -1,6 +1,4 @@
--- =====================================================================
 -- Ticket Booking System — PostgreSQL Schema
--- =====================================================================
 
 CREATE TYPE user_role AS ENUM ('customer', 'organiser', 'admin');
 CREATE TYPE seat_status AS ENUM ('available', 'held', 'booked');
@@ -8,9 +6,8 @@ CREATE TYPE booking_status AS ENUM ('confirmed', 'cancelled');
 CREATE TYPE waitlist_status AS ENUM ('waiting', 'offered', 'expired', 'fulfilled', 'cancelled');
 CREATE TYPE event_type AS ENUM ('movie', 'concert');
 
--- ---------------------------------------------------------------------
 -- Users (customer / organiser / admin)
--- ---------------------------------------------------------------------
+
 CREATE TABLE users (
     id              SERIAL PRIMARY KEY,
     name            VARCHAR(150) NOT NULL,
@@ -20,9 +17,8 @@ CREATE TABLE users (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- ---------------------------------------------------------------------
 -- Venues (created by admin)
--- ---------------------------------------------------------------------
+
 CREATE TABLE venues (
     id              SERIAL PRIMARY KEY,
     name            VARCHAR(200) NOT NULL,
@@ -33,6 +29,7 @@ CREATE TABLE venues (
 );
 
 -- Seat categories per venue (Premium, Standard, etc.) — base layout definition
+
 CREATE TABLE venue_seat_categories (
     id              SERIAL PRIMARY KEY,
     venue_id        INTEGER NOT NULL REFERENCES venues(id) ON DELETE CASCADE,
@@ -42,6 +39,7 @@ CREATE TABLE venue_seat_categories (
 );
 
 -- Physical seat layout of the venue (row/column grid), each seat tagged with a category
+
 CREATE TABLE venue_seats (
     id              SERIAL PRIMARY KEY,
     venue_id        INTEGER NOT NULL REFERENCES venues(id) ON DELETE CASCADE,
@@ -51,9 +49,8 @@ CREATE TABLE venue_seats (
     UNIQUE(venue_id, row_label, seat_number)
 );
 
--- ---------------------------------------------------------------------
 -- Events (movie/concert listing, created by organiser)
--- ---------------------------------------------------------------------
+
 CREATE TABLE events (
     id              SERIAL PRIMARY KEY,
     organiser_id    INTEGER NOT NULL REFERENCES users(id),
@@ -66,6 +63,7 @@ CREATE TABLE events (
 );
 
 -- A "show" = a specific screening/performance of an event at a venue/date/time
+
 CREATE TABLE shows (
     id              SERIAL PRIMARY KEY,
     event_id        INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
@@ -85,10 +83,9 @@ CREATE TABLE show_category_pricing (
     UNIQUE(show_id, category_id)
 );
 
--- ---------------------------------------------------------------------
 -- Show seats — one row per physical seat PER SHOW (this is the live seat map)
 -- This is the single source of truth for real-time seat status.
--- ---------------------------------------------------------------------
+
 CREATE TABLE show_seats (
     id              SERIAL PRIMARY KEY,
     show_id         INTEGER NOT NULL REFERENCES shows(id) ON DELETE CASCADE,
@@ -106,9 +103,8 @@ CREATE TABLE show_seats (
 CREATE INDEX idx_show_seats_show_status ON show_seats(show_id, status);
 CREATE INDEX idx_show_seats_hold_expiry ON show_seats(hold_expires_at) WHERE status = 'held';
 
--- ---------------------------------------------------------------------
 -- Bookings
--- ---------------------------------------------------------------------
+
 CREATE TABLE bookings (
     id                  SERIAL PRIMARY KEY,
     booking_reference   VARCHAR(20) UNIQUE NOT NULL,   -- human readable ref, encoded in QR
@@ -125,6 +121,7 @@ ALTER TABLE show_seats ADD CONSTRAINT fk_show_seats_booking
     FOREIGN KEY (booking_id) REFERENCES bookings(id);
 
 -- Seats that belong to a confirmed booking (snapshot of price at booking time)
+
 CREATE TABLE booking_seats (
     id              SERIAL PRIMARY KEY,
     booking_id      INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
@@ -134,9 +131,8 @@ CREATE TABLE booking_seats (
                           -- enforced additionally at app layer on cancel/rebook
 );
 
--- ---------------------------------------------------------------------
 -- Waitlist — per show + seat category
--- ---------------------------------------------------------------------
+
 CREATE TABLE waitlist_entries (
     id              SERIAL PRIMARY KEY,
     show_id         INTEGER NOT NULL REFERENCES shows(id),
@@ -154,6 +150,3 @@ CREATE TABLE waitlist_entries (
 
 CREATE INDEX idx_waitlist_queue ON waitlist_entries(show_id, category_id, status, position_order);
 
--- ---------------------------------------------------------------------
--- Seed reference: nothing here, see db/seed.sql
--- ---------------------------------------------------------------------

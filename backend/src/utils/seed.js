@@ -94,12 +94,12 @@ async function seed() {
     );
 
     await client.query('COMMIT');
-    console.log('✅ Seed complete.');
+    console.log('Success : Seed complete.');
     console.log('   admin@demo.com / organiser@demo.com / customer@demo.com  (password: Password123!)');
     console.log(`   Demo show id: ${showId}`);
   } catch (err) {
     await client.query('ROLLBACK');
-    console.error('❌ Seed failed:', err);
+    console.error('Error : Seed failed:', err);
     process.exitCode = 1;
   } finally {
     client.release();
